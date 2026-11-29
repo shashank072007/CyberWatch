@@ -1,0 +1,10 @@
+**/.env*
+**/*.db
+**/*.sqlite*
+**/.venv/**
+**/venv/**
+**/node_modules/**
+**/__pycache__/**
+**/.pytest_cache/**
+**/dist/**
+backend/data/**
