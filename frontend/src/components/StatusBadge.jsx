@@ -8,73 +8,73 @@ export const StatusBadge = ({ status, size = 'md' }) => {
     // Threat Classifications
     POTENTIALLY_MALICIOUS: {
       label: 'Potentially Malicious',
-      bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: ShieldAlert,
     },
     CONFIRMED_MALICIOUS: {
       label: 'Confirmed Malicious',
-      bg: 'bg-rose-600/15 border-rose-500/40 text-rose-400 font-semibold',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600 font-semibold',
       icon: ShieldAlert,
     },
     SUSPICIOUS: {
       label: 'Suspicious',
-      bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: AlertTriangle,
     },
     NO_THREAT_DETECTED: {
       label: 'No Threat Detected',
-      bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: ShieldCheck,
     },
     BENIGN: {
       label: 'Benign / Clean',
-      bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: ShieldCheck,
     },
     INCONCLUSIVE: {
       label: 'Inconclusive',
-      bg: 'bg-slate-500/10 border-slate-500/30 text-slate-300',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-900',
       icon: HelpCircle,
     },
 
     // Moderation Statuses
     PENDING: {
       label: 'Pending Review',
-      bg: 'bg-sky-500/10 border-sky-500/30 text-sky-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: Clock,
     },
     UNDER_REVIEW: {
       label: 'Under Review',
-      bg: 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: Clock,
     },
     APPROVED: {
       label: 'Approved Warning',
-      bg: 'bg-teal-500/10 border-teal-500/30 text-teal-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: CheckCircle2,
     },
     REJECTED: {
       label: 'Rejected',
-      bg: 'bg-slate-600/10 border-slate-600/30 text-slate-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: XCircle,
     },
 
     // Publication Statuses
     PUBLISHED: {
       label: 'Published',
-      bg: 'bg-teal-500/10 border-teal-500/30 text-teal-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: CheckCircle2,
     },
     DRAFT: {
       label: 'Draft',
-      bg: 'bg-slate-500/10 border-slate-500/30 text-slate-400',
+      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
       icon: Clock,
     },
   };
 
   const config = configs[norm] || {
     label: status || 'Unknown',
-    bg: 'bg-slate-700/30 border-slate-600 text-slate-300',
+    bg: 'bg-neutral-100 border-neutral-300 text-neutral-900',
     icon: HelpCircle,
   };
 
@@ -83,7 +83,7 @@ export const StatusBadge = ({ status, size = 'md' }) => {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border backdrop-blur-sm ${config.bg} ${sizeClasses}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border  ${config.bg} ${sizeClasses}`}
     >
       <Icon className={size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'} />
       <span>{config.label}</span>

@@ -9,12 +9,12 @@ export const ProtectedRoute = ({ children, requireAdmin = false }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#070d19] flex flex-col items-center justify-center text-slate-300">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center text-neutral-900">
         <div className="relative mb-4">
-          <Shield className="w-12 h-12 text-teal-400 animate-pulse" />
-          <Loader2 className="w-12 h-12 text-teal-500 animate-spin absolute inset-0 opacity-40" />
+          <Shield className="w-12 h-12 text-neutral-600 " />
+          <Loader2 className="w-12 h-12 text-neutral-600 animate-spin absolute inset-0 opacity-40" />
         </div>
-        <p className="text-sm font-mono tracking-wider text-teal-400/80">VERIFYING CYBERWATCH CREDENTIALS...</p>
+        <p className="text-sm font-mono tracking-wider text-neutral-600">VERIFYING CYBERWATCH CREDENTIALS...</p>
       </div>
     );
   }
