@@ -13,7 +13,7 @@ CyberWatch is a community threat-intelligence application for checking submitted
 - Deterministic PDF reports are built from stored evidence and require scan ownership, admin access, or a published community report.
 - Administrators can manage verified brand records; no official brands are preloaded without a verification source.
 
-**ML status:** URL feature extraction is implemented. A reproducible training script targets the CC BY 4.0 UCI Phishing Websites dataset, but the dataset could not be retrieved in this environment and no model has been trained or installed. The API therefore returns `NOT_CONFIGURED` and never fabricates a prediction. See [ML and dataset status](docs/ML_MODEL.md).
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 
 ## Architecture
 

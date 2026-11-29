@@ -8,7 +8,8 @@ import json
 import sys
 from pathlib import Path
 
-import joblib
+from itertools import product
+from hashlib import sha256
 import numpy as np
 from scipy.io import arff
 from sklearn.calibration import CalibratedClassifierCV
@@ -27,17 +28,13 @@ SEED = 2026
 
 def train(dataset_file: Path) -> dict:
     raw, _ = arff.loadarff(dataset_file)
-    rows = [{key: (value.decode("ascii") if isinstance(value, bytes) else value) for key, value in row.items()} for row in raw]
     import pandas as pd
-    data = pd.DataFrame(rows)
+    data = pd.DataFrame.from_records(raw).drop_duplicates()
+    data.columns = data.columns.str.lower()
     target_name = "Result" if "Result" in data else "result"
     data = data[FEATURES + [target_name]].apply(pd.to_numeric, errors="coerce").dropna()
-    # Remove exact duplicated feature/label records and ambiguous feature vectors with conflicting labels.
-    data = data.drop_duplicates(subset=FEATURES + [target_name])
-    label_counts = data.groupby(FEATURES, dropna=False)[target_name].nunique()
-    conflict_vectors = label_counts[label_counts > 1].index
-    feature_index = pd.MultiIndex.from_frame(data[FEATURES])
-    data = data.loc[~feature_index.isin(conflict_vectors)].drop_duplicates(subset=FEATURES)
+    # Different websites can have identical lexical signals and opposing labels.
+    # Preserve these observations after removing duplicate full records above.
     # UCI label -1 is phishing; +1 is legitimate.
     x = data[FEATURES].astype(float).to_numpy()
     y = (data[target_name].to_numpy() == -1).astype(int)
@@ -68,12 +65,15 @@ def train(dataset_file: Path) -> dict:
     probability = calibrated.predict_proba(x_test)[:, 1]
     artifact_dir = ROOT / "artifacts"
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    joblib.dump(calibrated, artifact_dir / "phishing_rf_v1.joblib")
+    vectors = list(product((-1, 1), (-1, 0, 1), (-1, 1), (-1, 1), (-1, 0, 1)))
+    probabilities = calibrated.predict_proba(np.asarray(vectors))[:, 1]
+    lookup = {",".join(map(str, vector)): float(prob) for vector, prob in zip(vectors, probabilities)}
+    (artifact_dir / "phishing_rf_v1.json").write_text(json.dumps(lookup, indent=2), encoding="utf-8")
     metrics = {
         "model_version": "uci-phishing-url-v1", "dataset": "UCI Phishing Websites, dataset 327",
         "dataset_doi": "10.24432/C51W2X", "license": "CC BY 4.0",
         "random_seed": SEED, "split": "stratified 75/25 holdout; exact duplicate rows removed",
-        "domain_aware_split": False,
+        "domain_aware_split": False, "dataset_sha256": sha256(dataset_file.read_bytes()).hexdigest(),
         "rows_after_cleaning": int(len(data)), "class_counts_phishing_legitimate": {
             "phishing": int(y.sum()), "legitimate": int(len(y) - y.sum()),
         },

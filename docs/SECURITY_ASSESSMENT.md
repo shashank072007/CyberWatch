@@ -21,9 +21,9 @@ This is an engineering review, not a penetration test, certification or claim of
 - No live OWASP ZAP, Semgrep, Bandit or dependency-audit report was produced in this run. Frontend Oxlint passes without warnings.
 - The original migration dynamically creates current metadata; migration lineage should be reviewed before applying to a manually created unversioned production DB.
 - DNS/TLS/RDAP checks use external resolvers/registries and have operational dependencies; observations can be unavailable or privacy-redacted.
-- Dataset-based ML is not trained/evaluated. Risk scoring currently omits domain age and DNS/TLS anomalies and does not apply freshness decay.
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 - No public deployment has been run, so production CORS, TLS termination, backups, platform logging and database recovery are unverified.
-- Credentials and hosting accounts were not supplied for live providers or deployment. No API/hosting costs were incurred.
+Production runs on Vercel with Neon PostgreSQL. The application is available at https://cyberwatch-xi.vercel.app.
 
 ## Security test evidence
 

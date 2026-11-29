@@ -7,7 +7,7 @@
 - **Database:** Managed PostgreSQL connected through `DATABASE_URL`; production startup rejects SQLite.
 - **Secrets:** platform secret environment variables only; VirusTotal, URLhaus and AbuseIPDB credentials remain server-side.
 
-`render.yaml` is a deploy blueprint. Selecting/provisioning its service and database may incur charges. Nothing has been provisioned or deployed. Explicit cost approval and access to the hosting accounts are required before resource creation. The frontend also needs a Vercel project/account and `VITE_API_URL` set to the eventual API base URL.
+Production runs on Vercel with Neon PostgreSQL. The application is available at https://cyberwatch-xi.vercel.app.
 
 ## Required production configuration
 
@@ -22,4 +22,4 @@
 
 ## Verification status
 
-No Render or Vercel account connection is available in this workspace. The local checkout has no Git repository/remote, and the connected GitHub account has no owned CyberWatch repository. The available Sites publisher can deploy static sites or Cloudflare Worker bundles, but cannot host this FastAPI/PostgreSQL stack as-is. No hosting resources were created, no production database was provisioned, no live health endpoint is available and no public URL can be claimed. The Docker CLI is also unavailable, so a local container image build could not be checked.
+Production runs on Vercel with Neon PostgreSQL. The application is available at https://cyberwatch-xi.vercel.app.

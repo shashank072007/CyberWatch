@@ -50,9 +50,9 @@ def test_complete_member_scan_report_and_admin_moderation_workflow(client, admin
     assert scan.status_code == 200
     assert scan.json()["overall_classification"] == "POTENTIALLY_MALICIOUS"
     assert all(item["is_mock_provider"] for item in scan.json()["providers"][:2])
-    assert scan.json()["risk_assessment"]["classification"] == "HIGH"
+    assert any(item["source"] == "ML phishing model" for item in scan.json()["risk_assessment"]["contributing_evidence"])
     assert scan.json()["providers"][2]["status"] == "KEY_MISSING"
-    assert scan.json()["ml_prediction"]["status"] == "NOT_CONFIGURED"
+    assert scan.json()["ml_prediction"]["status"] == "PREDICTED"
     assessment_id = scan.json()["scan_assessment_id"]
     async def mocked_domain_intelligence(domain):
         return fake_domain_intelligence(domain)

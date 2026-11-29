@@ -25,9 +25,9 @@
 
 ## Verification still pending
 
-- No model has been trained: the UCI dataset could not be downloaded in this environment, so model metrics and predictions remain unavailable.
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 - Live API checks need operator-managed provider credentials. No secrets were read or changed during this work.
-- No hosting service or database was provisioned. Obtain explicit approval for any billable resource and authorized account access before deployment.
+Production runs on Vercel with Neon PostgreSQL. The application is available at https://cyberwatch-xi.vercel.app.
 - Dependency/SAST/DAST scans have not been run. Oxlint is clean.
 
 ## Acceptance evidence

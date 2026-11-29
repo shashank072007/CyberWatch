@@ -2,7 +2,7 @@
 
 ## Status
 
-Feature extraction and a reproducible training/inference path are checked in. **No model artifact or evaluation metrics are currently checked in.** The official dataset download failed because DNS/network access was unavailable, and this environment did not have scikit-learn installed. Until training completes, API output is `NOT_CONFIGURED`; no ML prediction is made.
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 
 ## Planned data source
 
@@ -12,10 +12,10 @@ The training script targets the UCI Machine Learning Repository **Phishing Websi
 
 1. Download the dataset archive from the official UCI dataset page and retain the license/attribution in the submission.
 2. Extract `Training Dataset.arff` into `backend/data/`.
-3. Install `backend/requirements.txt` in a supported Python environment.
+3. Install `backend/training/requirements.txt` in a supported Python environment.
 4. Run `python training/train_phishing_model.py "data/Training Dataset.arff"` from `backend/`.
 5. Review generated `artifacts/phishing_metrics.json`; the script compares logistic regression and random forest, calibrates the selected forest using training folds, and evaluates a stratified holdout. It writes metrics, class counts, precision, recall, F1, ROC-AUC, confusion matrix and limitations.
-6. Only then install the generated `artifacts/phishing_rf_v1.joblib` with the backend deployment artifact and verify `/analysis/url` emits `PREDICTED`.
+6. Only then install the generated `artifacts/phishing_rf_v1.json` with the backend deployment artifact and verify `/analysis/url` emits `PREDICTED`.
 
 The dataset lacks raw domain identifiers, preventing domain-aware or time-aware evaluation. Exact duplicate feature rows are removed, but different sites may share feature vectors. Random holdout scores can overstate generalization. Do not call this production-grade, modern, or independently validated against current campaigns.
 

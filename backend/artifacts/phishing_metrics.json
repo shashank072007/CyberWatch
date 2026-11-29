@@ -1,0 +1,91 @@
+{
+  "model_version": "uci-phishing-url-v1",
+  "dataset": "UCI Phishing Websites, dataset 327",
+  "dataset_doi": "10.24432/C51W2X",
+  "license": "CC BY 4.0",
+  "random_seed": 2026,
+  "split": "stratified 75/25 holdout; exact duplicate rows removed",
+  "domain_aware_split": false,
+  "dataset_sha256": "3bcf93b1612306537ee2737751f1bac185b2a77886ab376644c3bf0c7f7cb3e6",
+  "rows_after_cleaning": 5849,
+  "class_counts_phishing_legitimate": {
+    "phishing": 3019,
+    "legitimate": 2830
+  },
+  "features": [
+    "having_ip_address",
+    "url_length",
+    "having_at_symbol",
+    "prefix_suffix",
+    "having_sub_domain"
+  ],
+  "comparison": {
+    "logistic_regression": {
+      "precision": 0.7064220183486238,
+      "recall": 0.8158940397350993,
+      "f1": 0.7572218807621389,
+      "roc_auc": 0.758650428405732,
+      "accuracy": 0.7300068352699932
+    },
+    "random_forest": {
+      "precision": 0.7114942528735633,
+      "recall": 0.8198675496688742,
+      "f1": 0.7618461538461538,
+      "roc_auc": 0.7899446252852921,
+      "accuracy": 0.735475051264525
+    }
+  },
+  "selected_model_test": {
+    "precision": 0.7154861944777912,
+    "recall": 0.7894039735099337,
+    "f1": 0.7506297229219143,
+    "roc_auc": 0.7901129943502825,
+    "accuracy": 0.7293233082706767,
+    "confusion_matrix_labels": [
+      "legitimate",
+      "phishing"
+    ],
+    "confusion_matrix": [
+      [
+        471,
+        237
+      ],
+      [
+        159,
+        596
+      ]
+    ],
+    "classification_report": {
+      "0": {
+        "precision": 0.7476190476190476,
+        "recall": 0.6652542372881356,
+        "f1-score": 0.7040358744394619,
+        "support": 708.0
+      },
+      "1": {
+        "precision": 0.7154861944777912,
+        "recall": 0.7894039735099337,
+        "f1-score": 0.7506297229219143,
+        "support": 755.0
+      },
+      "accuracy": 0.7293233082706767,
+      "macro avg": {
+        "precision": 0.7315526210484193,
+        "recall": 0.7273291053990347,
+        "f1-score": 0.7273327986806881,
+        "support": 1463.0
+      },
+      "weighted avg": {
+        "precision": 0.731036474740272,
+        "recall": 0.7293233082706767,
+        "f1-score": 0.7280812302865238,
+        "support": 1463.0
+      }
+    }
+  },
+  "limitations": [
+    "The 2015-era dataset is historical; measured performance is not current threat coverage.",
+    "The source has no raw domains for group splitting; random stratified holdout may overestimate generalization.",
+    "Only five URL lexical features are used online; domain age, DNS, TLS and page content are not inspected."
+  ]
+}

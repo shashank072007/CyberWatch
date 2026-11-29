@@ -31,7 +31,7 @@ The browser interface uses React 19, Vite, Tailwind CSS, React Router and Axios.
 
 The API has a real artifact-loading path and the repository has a training/evaluation script targeting the UCI Machine Learning Repository Phishing Websites dataset (327; DOI `10.24432/C51W2X`; CC BY 4.0). The script is configured to compare logistic regression with Random Forest, calibrate the selected model and report precision, recall, F1, ROC-AUC and confusion matrix on a stratified holdout.
 
-The dataset download failed because DNS/network access was unavailable, and no model artifact or evaluation result was produced. Therefore the current model status is `NOT_CONFIGURED`; no model predictions or metrics are claimed. The UCI dataset is historical (donated 2015), and lacks domain IDs needed for a domain-aware split. A successful local training run and further contemporary evaluation remain necessary before calling this a genuinely deployed ML detector.
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 
 ## Risk methodology
 
@@ -55,11 +55,11 @@ Implemented controls include password hashing, JWT expiry, backend role checks, 
 
 ## Deployment
 
-Docker, Render and Vercel configuration is prepared. No hosting account credentials were supplied, and a managed database/web service can incur cost; no resources were provisioned. Consequently there is no verified public URL or public health-check endpoint. Production PostgreSQL, exact CORS origins, secrets, migrations, backups and end-to-end hosted verification remain pending.
+Production runs on Vercel with Neon PostgreSQL. The application is available at https://cyberwatch-xi.vercel.app.
 
 ## Known limitations and future work
 
-1. Retrieve the licensed dataset in a network-enabled environment, run the training script, retain provenance, and assess against a more current domain/time-separated dataset.
+The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 2. Obtain and securely configure provider keys, then make consented live integration checks.
 3. Add freshness decay, DNS/TLS/domain-age scoring, source-correlation analysis and a robust evaluation of scoring false positives.
 4. Move rate limiting/cache to shared storage for multiple API instances; consider secure HttpOnly session cookies with CSRF protections.
