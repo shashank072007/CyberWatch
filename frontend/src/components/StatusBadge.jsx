@@ -8,17 +8,17 @@ export const StatusBadge = ({ status, size = 'md' }) => {
     // Threat Classifications
     POTENTIALLY_MALICIOUS: {
       label: 'Potentially Malicious',
-      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
+      bg: 'bg-red-50 border-red-700 text-red-900',
       icon: ShieldAlert,
     },
     CONFIRMED_MALICIOUS: {
       label: 'Confirmed Malicious',
-      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600 font-semibold',
+      bg: 'bg-red-50 border-red-700 text-red-900',
       icon: ShieldAlert,
     },
     SUSPICIOUS: {
       label: 'Suspicious',
-      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
+      bg: 'bg-amber-50 border-amber-700 text-amber-900',
       icon: AlertTriangle,
     },
     NO_THREAT_DETECTED: {
@@ -28,7 +28,7 @@ export const StatusBadge = ({ status, size = 'md' }) => {
     },
     BENIGN: {
       label: 'Benign / Clean',
-      bg: 'bg-neutral-100 border-neutral-300 text-neutral-600',
+      bg: 'bg-green-50 border-green-700 text-green-900',
       icon: ShieldCheck,
     },
     INCONCLUSIVE: {

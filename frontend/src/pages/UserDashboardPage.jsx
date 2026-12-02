@@ -1,3 +1,5 @@
+import { displayIndicator } from '../services/indicator'
+import { RiskAssessment } from '../components/RiskAssessment'
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
@@ -19,6 +21,8 @@ export const UserDashboardPage = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [myReports, setMyReports] = useState([]);
+  const [scans, setScans] = useState([]);
+  const [historyError, setHistoryError] = useState(false);
   const [quickUrl, setQuickUrl] = useState('');
 
   useEffect(() => {
@@ -36,6 +40,7 @@ export const UserDashboardPage = () => {
       }
     };
     fetchDashboardData();
+    api.user.getMyAnalyses().then(setScans).catch(() => setHistoryError(true));
   }, []);
 
   return (
@@ -131,7 +136,14 @@ export const UserDashboardPage = () => {
         </form>
       </div>
 
-      {/* Recent Personal Submissions */}
+      <section className="rounded-2xl border border-neutral-300 p-6">
+        <h2 className="text-lg font-bold">Recent scan history</h2>
+        {historyError ? <p>Scan history could not be loaded.</p> : !scans.length && <p>No scans recorded.</p>}
+        {scans.filter((row, index, all) => !row.assessment_id || all.findIndex(other => other.assessment_id === row.assessment_id) === index).map(row =>
+          <article key={row.id} className="mt-4"><p className="break-all font-mono text-sm">{displayIndicator(row.indicator)}</p>
+            <RiskAssessment risk={row.risk_assessment}/>{!row.risk_assessment && <p>Historical provider record · {row.classification}</p>}
+          </article>)}
+      </section>
       <div className="p-6 rounded-2xl bg-white border border-neutral-300">
         <div className="flex items-center justify-between mb-5">
           <div>

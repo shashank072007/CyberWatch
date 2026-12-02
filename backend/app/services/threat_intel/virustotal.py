@@ -69,18 +69,11 @@ class VirusTotalProvider(BaseThreatProvider):
                     )
 
                 if status_code == 404:
-                    queued_status, queued_data = await self.request_json(
-                        client, "POST", f"{self.base_url}/urls", headers=headers, data={"url": indicator}
+                    return ProviderResultSchema(
+                        provider_name="VirusTotal v3", status=ProviderStatus.SUCCESS,
+                        overall_classification=ThreatClassification.INCONCLUSIVE,
+                        response_status=404, message="No existing VirusTotal analysis was found.",
                     )
-                    if queued_status in (200, 202):
-                        return ProviderResultSchema(
-                            provider_name="VirusTotal v3", status=ProviderStatus.SUCCESS,
-                            overall_classification=ThreatClassification.INCONCLUSIVE,
-                            threat_details={"scan_submission_status": queued_status},
-                            response_status=queued_status,
-                            message="VirusTotal accepted the URL for analysis. Results are not available yet.",
-                        )
-                    return self._http_failure(queued_status)
 
                 return self._http_failure(status_code)
         except httpx.TimeoutException:

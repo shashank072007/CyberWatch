@@ -40,12 +40,12 @@ def test_risk_scoring_uses_available_evidence_without_counting_a_source_twice():
         provider("AbuseIPDB", ThreatClassification.INCONCLUSIVE, status=ProviderStatus.KEY_MISSING),
     ]
     result = assess_risk(providers)
-    assert result["score"] == 43.6
+    assert result["score"] == 55
     assert result["coverage"] == {"available": 2, "expected": 3}
-    assert result["classification"] == "ELEVATED"
+    assert result["classification"] == "MODERATE"
     assert len(result["contributing_evidence"]) == 2
     assert result["negative_findings"]
-    assert classify_risk(100) == "CRITICAL"
+    assert classify_risk(100) == "HIGH"
 
 
 def test_brand_detector_requires_verified_records_and_avoids_official_subdomains():

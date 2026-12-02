@@ -61,7 +61,7 @@ async def test_virustotal_http_failures_are_inconclusive(anyio_backend, status_c
 
 
 @pytest.mark.anyio
-async def test_virustotal_submits_unknown_url_and_preserves_pending_state(anyio_backend):
+async def test_virustotal_only_looks_up_unknown_url(anyio_backend):
     calls = []
 
     def handler(request):
@@ -69,7 +69,7 @@ async def test_virustotal_submits_unknown_url_and_preserves_pending_state(anyio_
         return httpx.Response(404) if request.method == "GET" else httpx.Response(200, json={"data": {"id": "analysis-id"}})
 
     result = await VirusTotalProvider(api_key="test-key", transport=httpx.MockTransport(handler)).analyze("https://new.example/", "new.example")
-    assert calls == ["GET", "POST"]
+    assert calls == ["GET"]
     assert result.status == ProviderStatus.SUCCESS
     assert result.overall_classification == ThreatClassification.INCONCLUSIVE
 

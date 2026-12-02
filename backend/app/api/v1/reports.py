@@ -1,3 +1,4 @@
+from app.models.scan_assessment import latest_report_risk
 import json
 import logging
 from datetime import datetime, timezone
@@ -222,6 +223,7 @@ def list_community_reports(
             "community_classification": r.community_classification.value if r.community_classification else None,
             "review_timestamp": r.review_timestamp,
             "flag_count": r.flag_count,
+            "risk_assessment": latest_report_risk(r),
             "analyses": analyses_summary
         })
 
@@ -300,6 +302,7 @@ def get_report_details(
         "reviewer_name": report.reviewer.full_name if report.reviewer else None,
         "review_timestamp": report.review_timestamp,
         "flag_count": report.flag_count,
+        "risk_assessment": latest_report_risk(report),
         "analyses": analyses_details
     }
 

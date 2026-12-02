@@ -1,4 +1,5 @@
 """Deterministic reports built only from stored CyberWatch evidence."""
+import re
 import json
 import textwrap
 from datetime import datetime, timezone
@@ -43,6 +44,7 @@ def build_report_data(assessment: dict[str, Any], providers: list[dict[str, Any]
             "negative_findings": risk.get("negative_findings", []),
         },
         "threat_intelligence": findings,
+        "url_features": assessment.get("url_features") or {},
         "ml_analysis": ml,
         "domain_intelligence": domain or {"status": "NOT_PERFORMED"},
         "brand_impersonation": {"status": "MATCHES_FOUND" if brand_findings else "ANALYZED_NO_MATCH", "findings": brand_findings},
@@ -101,6 +103,10 @@ def render_pdf(report: dict[str, Any]) -> bytes:
         lines.extend(textwrap.wrap("- " + item, width=95))
     lines.extend(["", report.get("report_method", "Evidence-based report.")])
 
+    lines.extend(["", "URL FEATURES", json.dumps(report.get("url_features", {}), sort_keys=True)])
+    lines = [part for line in lines for part in (textwrap.wrap(
+        re.sub(r"https?://[^\s\"}]+", lambda match: match[0].replace("http", "hxxp", 1).replace(".", "[.]"), line),
+        width=90) or [""])]
     pages = [lines[index:index + 54] for index in range(0, len(lines), 54)] or [[]]
     objects: list[bytes] = []
     page_ids = [4 + index * 2 for index in range(len(pages))]
@@ -113,6 +119,9 @@ def render_pdf(report: dict[str, Any]) -> bytes:
         content_id = page_id + 1
         stream = ["BT", "/F1 9 Tf", "48 790 Td", "12 TL"]
         for line in page_lines:
+            color = {"LOW": "0 .32 .12", "MODERATE": ".44 .28 0", "ELEVATED": ".44 .28 0",
+                     "HIGH": ".65 .06 .1", "CRITICAL": ".65 .06 .1"}.get(risk.get("classification"), ".3 .3 .3")
+            stream.append((color if line.startswith("Classification:") else "0 0 0") + " rg")
             stream.append(f"({_pdf_escape(str(line)[:500])}) Tj T*")
         stream.append("ET")
         body = "\n".join(stream).encode("cp1252", "replace")

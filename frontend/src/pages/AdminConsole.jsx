@@ -1,3 +1,5 @@
+import { displayIndicator } from '../services/indicator'
+import { RiskAssessment } from '../components/RiskAssessment'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../services/api'
@@ -102,7 +104,7 @@ export function AdminConsole() {
     {page === 'users' && data.map(user => <article key={user.id} className={card}><div className="flex flex-wrap items-center justify-between gap-3"><div><b className="text-neutral-950">{user.full_name}</b><p className="mt-1 text-sm text-neutral-600">{user.email} · {user.role} · {user.reports_submitted} reports</p></div><button className={button} onClick={() => updateUser(user)}>{user.is_active ? 'Deactivate account' : 'Reactivate account'}</button></div></article>)}
     {(page === 'moderation' || page === 'reports') && data.map(report => <article key={report.id} className={card}>
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-neutral-950">{report.title}</h2><span className="text-xs text-neutral-600">{report.moderation_status} · {report.flag_count} flags</span></div>
-      <p className="mt-2 break-all font-mono text-sm text-neutral-900">{report.indicator}</p><p className="mt-2 text-sm text-neutral-600">{report.description}</p>
+      <p className="mt-2 break-all font-mono text-sm text-neutral-900">{displayIndicator(report.indicator)}</p><RiskAssessment risk={report.risk_assessment}/><p className="mt-2 text-sm text-neutral-600">{report.description}</p>
       {report.flags?.length > 0 && <div className="mt-3 rounded-xl border border-neutral-300 bg-neutral-100 p-3"><b className="text-xs text-neutral-900">Community flags</b>{report.flags.map((flag, index) => <p key={`${flag.reporter}-${index}`} className="mt-1 text-xs text-neutral-900">{flag.reporter}: {flag.reason || 'No reason supplied'}</p>)}</div>}
       <div className="mt-3 space-y-2">{report.analyses?.map((analysis, index) => <div key={`${analysis.provider}-${index}`} className="rounded-lg border border-neutral-300 p-3 text-xs text-neutral-900"><b>{analysis.provider}</b> · {analysis.status || analysis.provider_status} · {analysis.overall_classification?.replaceAll('_', ' ')} · malicious {analysis.malicious_count}, suspicious {analysis.suspicious_count}{analysis.is_mock && <span className="ml-2 text-neutral-900">mock evidence</span>}</div>)}</div>
       <div className="mt-4 flex flex-wrap gap-2"><button className={button} onClick={() => moderate(report, 'APPROVED')}>Approve with classification</button><button className={button} onClick={() => moderate(report, 'UNDER_REVIEW')}>Keep under review</button><button className={button} onClick={() => moderate(report, 'REJECTED')}>Reject</button><button className={`${button} text-neutral-900`} onClick={() => removeReport(report.id)}>Delete spam</button></div>

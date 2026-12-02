@@ -1,3 +1,4 @@
+import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any
@@ -131,6 +132,8 @@ def get_user_analyses_history(
             "id": a.id,
             "indicator": a.indicator,
             "provider": a.provider,
+            "risk_assessment": json.loads(a.assessment.risk_evidence) if a.assessment else None,
+            "assessment_id": a.scan_assessment_id,
             "classification": a.overall_classification.value,
             "threat_score": a.threat_score,
             "malicious_count": a.malicious_count,

@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Index, Integer, String, Text
@@ -27,3 +28,10 @@ class ScanAssessment(Base):
     user = relationship("User")
 
     __table_args__ = (Index("ix_scan_assessments_user_created", "user_id", "created_at"),)
+
+
+def latest_report_risk(report):
+    assessments = [row.assessment for row in report.analyses if row.assessment is not None]
+    if assessments:
+        return json.loads(max(assessments, key=lambda item: item.id).risk_evidence)
+    return None

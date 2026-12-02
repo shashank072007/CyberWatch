@@ -1,90 +1,86 @@
-"""Transparent evidence-weighted scoring. This is not a calibrated probability."""
-from dataclasses import dataclass
-from typing import Any
+"""Versioned ordinal evidence rules. Scores are decision thresholds, not probabilities."""
+from datetime import timedelta
+from math import isfinite
 
 from app.models.analysis import ProviderStatus, ThreatClassification
 from app.schemas.analysis import ProviderResultSchema
 
-ALGORITHM_VERSION = "cyberwatch-evidence-v1"
-EXPECTED_PROVIDER_COUNT = 3
-RISK_BANDS = ((20, "LOW"), (40, "MODERATE"), (60, "ELEVATED"), (80, "HIGH"), (100, "CRITICAL"))
-SOURCE_WEIGHTS = {"VirusTotal": 0.30, "URLhaus": 0.25, "AbuseIPDB": 0.20, "ML phishing model": 0.10, "Brand comparison": 0.15}
+ALGORITHM_VERSION = "cyberwatch-evidence-v2"
 
 
 def classify_risk(score: float) -> str:
-    for upper, label in RISK_BANDS:
-        if score <= upper:
-            return label
-    return "CRITICAL"
+    return "HIGH" if score > 60 else "MODERATE" if score > 20 else "LOW"
 
 
-def assess_risk(providers: list[ProviderResultSchema], brand_findings: list[dict] | None = None,
-                ml_prediction: dict | None = None) -> dict[str, Any]:
-    """Use only successful, conclusive provider observations; unavailable sources add no risk."""
-    usable: list[tuple[str, float, float, str]] = []
-    negative_findings: list[str] = []
+def vt_recent(provider):
+    timestamp = (provider.threat_details or {}).get("last_analysis_date")
+    if not isinstance(timestamp, (float, int)) or not isfinite(timestamp):
+        return False
+    return 0 <= provider.checked_at.timestamp() - timestamp <= timedelta(days=30).total_seconds()
+
+
+def provider_signal(provider):
+    details = provider.threat_details or {}
+    if provider.provider_name.startswith("VirusTotal"):
+        count = provider.malicious_count
+        value = 90 if count >= 5 else 75 if count >= 3 else 55 if count == 2 else 38 if count else 28 if provider.suspicious_count else 0
+        recent = vt_recent(provider)
+        explanation = f"{count} malicious and {provider.suspicious_count} suspicious engine votes for this URL."
+        if not recent:
+            explanation += " Analysis is older than 30 days or its date is unverified."
+        return "VirusTotal", value if recent else min(55, value), explanation
+    if provider.provider_name.startswith("URLhaus"):
+        if provider.malicious_count:
+            online = details.get("url_status") == "online"
+            return "URLhaus", 95 if online else 55, ("Direct URL listing marked online." if online else "Direct URL listing with offline or unknown activity.")
+        if provider.overall_classification == ThreatClassification.SUSPICIOUS:
+            return "URLhaus", 40, "The host has listed malware URLs. The exact URL had no match."
+        return "URLhaus", 0, "No listing for this URL or host."
+    if provider.provider_name.startswith("AbuseIPDB"):
+        value = min(45, max(25, provider.threat_score / 2)) if provider.overall_classification in (
+            ThreatClassification.SUSPICIOUS, ThreatClassification.POTENTIALLY_MALICIOUS) else 0
+        return "AbuseIPDB", value, "Reputation applies to the resolved IP, which can be shared."
+    return None
+
+
+def assess_risk(providers: list[ProviderResultSchema], brand_findings=None, ml_prediction=None):
+    signals = {}
+    limitations = []
+    low_support = False
     for provider in providers:
         if provider.status != ProviderStatus.SUCCESS or provider.overall_classification == ThreatClassification.INCONCLUSIVE:
+            limitations.append(f"{provider.provider_name}: {provider.status.value}, no conclusive finding.")
             continue
-        name = provider.provider_name.lower()
-        source = next((key for key in SOURCE_WEIGHTS if key.lower() in name), None)
-        if not source:
+        signal = provider_signal(provider)
+        if signal is None:
             continue
-        if source == "URLhaus":
-            if provider.malicious_count > 0 or provider.overall_classification == ThreatClassification.POTENTIALLY_MALICIOUS:
-                value = max(95.0, float(provider.threat_score))
-            elif provider.overall_classification == ThreatClassification.SUSPICIOUS:
-                value = max(0.0, min(100.0, float(provider.threat_score)))
-            else:
-                value = 0.0
-        else:
-            value = max(0.0, min(100.0, float(provider.threat_score)))
-        usable.append((source, value, SOURCE_WEIGHTS[source], provider.message or provider.overall_classification.value))
-        if provider.overall_classification == ThreatClassification.NO_THREAT_DETECTED:
-            negative_findings.append(f"{source} returned no matching threat record; this does not establish safety.")
+        name, value, reason = signal
+        if name not in signals or value > signals[name][0]:
+            signals[name] = (value, reason)
+        if name == "VirusTotal" and vt_recent(provider) and provider.harmless_count >= 5:
+            low_support = True
 
-    for finding in brand_findings or []:
-        similarity = float(finding.get("similarity", 0))
-        # Similarity at the configured threshold is only a review signal; it does not confirm phishing.
-        signal = max(0.0, min(65.0, ((similarity - 0.82) / 0.18) * 65.0))
-        usable.append(("Brand comparison", signal, SOURCE_WEIGHTS["Brand comparison"],
-                       f"Suspected similarity to verified brand {finding.get('brand_name')}; human review required."))
+    available = len(signals)
+    if brand_findings:
+        best = max(brand_findings, key=lambda item: item.get("similarity", 0))
+        signals["Brand comparison"] = (40, f"Domain resembles verified brand {best.get('brand_name')}.")
     if ml_prediction and ml_prediction.get("status") == "PREDICTED":
-        try:
-            confidence = max(0.0, min(1.0, float(ml_prediction["confidence"])))
-            usable.append(("ML phishing model", confidence * 100.0, SOURCE_WEIGHTS["ML phishing model"],
-                           "Calibrated model prediction; not confirmed threat intelligence."))
-        except (ValueError, TypeError, KeyError):
-            pass
+        probability = ml_prediction.get("confidence")
+        if isinstance(probability, (float, int)) and 0 <= probability <= 1:
+            signals["ML phishing model"] = (round(45 * probability, 1) if probability >= 0.5 else 0,
+                                             f"URL-only model estimated phishing probability {probability:.0%}.")
 
-    # A missing or inconclusive provider is not evidence. No usable observation means UNKNOWN.
-    if not usable:
-        return {
-            "score": None, "classification": "UNKNOWN", "algorithm_version": ALGORITHM_VERSION,
-            "evidence_confidence": "INSUFFICIENT", "coverage": {"available": 0, "expected": EXPECTED_PROVIDER_COUNT},
-            "contributing_evidence": [], "negative_findings": [],
-            "limitations": ["No conclusive provider observations were available; no score was assigned."],
-        }
-
-    # Per-source max prevents duplicate records from the same source from being double-counted.
-    by_source: dict[str, tuple[float, float, str]] = {}
-    for source, value, weight, explanation in usable:
-        if source not in by_source or value > by_source[source][0]:
-            by_source[source] = (value, weight, explanation)
-    denominator = sum(weight for _, weight, _ in by_source.values())
-    score = round(sum(value * weight for value, weight, _ in by_source.values()) / denominator, 1)
-    available = sum(source in by_source for source in ("VirusTotal", "URLhaus", "AbuseIPDB"))
-    confidence = ("SIGNAL_ONLY" if available == 0 else "LIMITED" if available == 1
-                  else "PARTIAL" if available < EXPECTED_PROVIDER_COUNT else "MULTI_SOURCE")
+    maximum = max((value for value, reason in signals.values()), default=0)
+    score = maximum if maximum or (low_support and "URLhaus" in signals) else None
+    classification = classify_risk(score) if score is not None else "UNKNOWN"
+    confidence = ("INSUFFICIENT" if score is None else "SIGNAL_ONLY" if available == 0
+                  else "LIMITED" if available == 1 else "PARTIAL" if available == 2 else "MULTI_SOURCE")
     return {
-        "score": score, "classification": classify_risk(score), "algorithm_version": ALGORITHM_VERSION,
-        "evidence_confidence": confidence,
-        "coverage": {"available": available, "expected": EXPECTED_PROVIDER_COUNT},
-        "contributing_evidence": [
-            {"source": source, "observed_score": value, "weight": weight,
-             "weighted_contribution": round(value * weight / denominator, 1), "explanation": explanation}
-            for source, (value, weight, explanation) in by_source.items()
-        ],
-        "negative_findings": negative_findings,
-        "limitations": ["Score is an evidence-weighted heuristic, not a probability or guarantee of safety."],
+        "score": score, "classification": classification, "algorithm_version": ALGORITHM_VERSION,
+        "evidence_confidence": confidence, "coverage": {"available": available, "expected": 3},
+        "contributing_evidence": [{"source": source, "observed_score": value, "explanation": reason}
+                                  for source, (value, reason) in signals.items()],
+        "negative_findings": [f"{source}: {reason}" for source, (value, reason) in signals.items() if value == 0],
+        "limitations": limitations + ["Scores reflect the strongest supported signal. Coverage counts conclusive providers.",
+                                      "Low risk requires recent affirmative engine evidence and a URLhaus check."],
     }

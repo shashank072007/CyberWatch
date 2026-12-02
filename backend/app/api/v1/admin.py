@@ -1,3 +1,4 @@
+from app.models.scan_assessment import latest_report_risk
 import json
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -216,6 +217,7 @@ def list_admin_reports(
             "flag_count": r.flag_count,
             "flags": [{"reason": f.reason, "created_at": f.created_at,
                        "reporter": f.user.full_name if f.user else "Community member"} for f in r.flags],
+            "risk_assessment": latest_report_risk(r),
             "analyses": analyses_summary
         })
 
@@ -262,6 +264,7 @@ def get_pending_moderation_queue(
             "flag_count": r.flag_count,
             "flags": [{"reason": f.reason, "created_at": f.created_at,
                        "reporter": f.user.full_name if f.user else "Community member"} for f in r.flags],
+            "risk_assessment": latest_report_risk(r),
             "analyses": analyses_summary
         })
 
