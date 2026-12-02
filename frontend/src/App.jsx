@@ -82,7 +82,21 @@ export function ReportPage() {
   const flag=async()=>{try{const data=await api.reports.flag(id);setMessage(data.message)}catch(e){setMessage(e.response?.data?.detail||'Could not flag report.')}}
   if(error)return <main className="mx-auto max-w-4xl px-4 py-10"><p role="alert" className="text-neutral-900">{error}</p></main>
   if(!report)return <main className="mx-auto max-w-4xl px-4 py-10 text-neutral-600">Loading report…</main>
-  return <main className="mx-auto max-w-4xl space-y-5 px-4 py-10"><Link to="/reports" className="text-sm text-neutral-900">← Community reports</Link><article className={card}><p className="text-xs uppercase tracking-widest text-neutral-900"><StatusBadge status={report.community_classification || report.moderation_status}/></p><h1 className="mt-2 text-3xl font-bold text-neutral-950">{report.title}</h1><p className="mt-4 break-all font-mono text-neutral-900">{displayIndicator(report.indicator)}</p><RiskAssessment risk={report.risk_assessment} detailed/><p className="mt-4 whitespace-pre-wrap text-neutral-900">{report.description}</p><p className="mt-4 text-xs text-neutral-600">Category: {report.threat_category} · Submitted by {report.submitted_by_name}</p>{report.analyses?.length>0&&<div className="mt-6 space-y-3"><h2 className="font-semibold text-neutral-950">Provider evidence</h2>{report.analyses.map(a=><div key={a.id} className="rounded-xl border border-neutral-300 p-4"><div className="flex justify-between text-sm"><b className="text-neutral-950">{a.provider}</b><span className="text-neutral-600">{a.provider_status}</span></div><p className="mt-2 text-sm text-neutral-600">{a.overall_classification.replaceAll('_',' ')} · {a.malicious_count} malicious · {a.suspicious_count} suspicious</p></div>)}</div>}{isAuthenticated&&<div className="mt-6 border-t border-neutral-300 pt-4"><button className="text-sm text-neutral-900" onClick={flag}><AlertTriangle className="mr-2 inline" size={16}/>Flag this report</button>{message&&<p className="mt-2 text-sm text-neutral-900">{message}</p>}</div>}</article></main>
+  const assessmentId = report.analyses?.reduce((latest, item) => Math.max(latest, item.scan_assessment_id ?? 0), 0)
+  const download = async () => {
+    try {
+      const pdf = await api.analysis.downloadReport(assessmentId)
+      const url = URL.createObjectURL(pdf)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `cyberwatch-assessment-${assessmentId}.pdf`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      setMessage('The assessment PDF could not be downloaded.')
+    }
+  }
+  return <main className="mx-auto max-w-4xl space-y-5 px-4 py-10"><Link to="/reports" className="text-sm text-neutral-900">← Community reports</Link><article className={card}><p className="text-xs uppercase tracking-widest text-neutral-900"><StatusBadge status={report.community_classification || report.moderation_status}/></p><h1 className="mt-2 text-3xl font-bold text-neutral-950">{report.title}</h1><p className="mt-4 break-all font-mono text-neutral-900">{displayIndicator(report.indicator)}</p><RiskAssessment risk={report.risk_assessment} detailed/><p className="mt-4 whitespace-pre-wrap text-neutral-900">{report.description}</p><p className="mt-4 text-xs text-neutral-600">Category: {report.threat_category} · Submitted by {report.submitted_by_name}</p>{report.analyses?.length>0&&<div className="mt-6 space-y-3"><h2 className="font-semibold text-neutral-950">Provider evidence</h2>{report.analyses.map(a=><div key={a.id} className="rounded-xl border border-neutral-300 p-4"><div className="flex justify-between text-sm"><b className="text-neutral-950">{a.provider}</b><span className="text-neutral-600">{a.provider_status}</span></div><p className="mt-2 text-sm text-neutral-600">{a.overall_classification.replaceAll('_',' ')} · {a.malicious_count} malicious · {a.suspicious_count} suspicious</p></div>)}</div>}{isAuthenticated&&<div className="mt-6 flex flex-wrap gap-4 border-t border-neutral-300 pt-4">{!!assessmentId && <button className="text-sm text-neutral-900" onClick={download}>Download attached assessment (PDF)</button>}<button className="text-sm text-neutral-900" onClick={flag}><AlertTriangle className="mr-2 inline" size={16}/>Flag this report</button>{message&&<p className="mt-2 text-sm text-neutral-900">{message}</p>}</div>}</article></main>
 }
 
 export function SubmitReportPage() {

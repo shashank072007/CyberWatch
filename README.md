@@ -98,7 +98,7 @@ The initial historical migration uses `Base.metadata.create_all`, which is not a
 
 ## Risk scoring
 
-Scoring version `cyberwatch-evidence-v1` uses weighted, source-specific observations. The score is not a probability. Repeated records from the same source are collapsed; unavailable or missing sources do not add risk. If no conclusive evidence is available, the score is `null` and classification is `UNKNOWN`. Current inputs are VirusTotal, URLhaus, AbuseIPDB (IP-only reputation), an installed ML prediction if present, and matches against active administrator-verified brands. See [risk methodology](docs/RISK_SCORING.md).
+New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands.
 
 ## ML training
 
@@ -122,3 +122,5 @@ Provider, DNS, TLS and report tests use deterministic mocks. No live provider ch
 Deployment files are in `render.yaml`, `backend/Dockerfile` and `frontend/vercel.json`. Production requires PostgreSQL, strong secrets, exact CORS origins, valid provider keys if those integrations are expected, and an authorized hosting account. Deployment and a public URL have **not** been verified. Hosting may incur cost, so no resources have been provisioned.
 
 See [deployment architecture](docs/DEPLOYMENT.md), [security assessment](docs/SECURITY_ASSESSMENT.md), [technical architecture](docs/TECHNICAL_ARCHITECTURE.md), [user guide](CYBERWATCH_FINAL_USER_GUIDE.md), and [academic report](CYBERWATCH_FINAL_ACADEMIC_REPORT.md).
+
+See the [scoring methodology](docs/RISK_SCORING.md) and [deployment validation](docs/VALIDATION.md) for the decision rules, sample, metrics and limitations.

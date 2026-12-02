@@ -10,6 +10,7 @@ class ReportCreate(BaseModel):
     title: str = Field(..., min_length=5, max_length=200, description="Brief summary of threat")
     description: str = Field(..., min_length=10, max_length=3000, description="Detailed explanation of why it is suspicious")
     threat_category: ThreatCategory = Field(default=ThreatCategory.PHISHING)
+    scan_assessment_id: Optional[int] = Field(default=None, gt=0, description="Attach an existing assessment owned by the submitter")
     run_live_analysis: bool = Field(default=True, description="Execute threat intelligence scan upon submission")
     consent_external_sharing: bool = Field(default=False, description="Consent to share the indicator with external threat providers")
 

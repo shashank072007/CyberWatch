@@ -1,4 +1,4 @@
-from app.models.scan_assessment import latest_report_risk
+from app.models.scan_assessment import ScanAssessment, latest_report_risk
 import json
 import logging
 from datetime import datetime, timezone
@@ -106,6 +106,17 @@ async def create_report(
             detail=f"This indicator has already been reported (Report ID: {existing.id}, Status: {existing.moderation_status.value})."
         )
 
+    assessment = None
+    if report_in.scan_assessment_id is not None:
+        assessment = db.query(ScanAssessment).filter_by(
+            id=report_in.scan_assessment_id, user_id=current_user.id,
+            normalized_indicator=normalized_url,
+        ).with_for_update().first()
+        if not assessment:
+            raise HTTPException(status_code=404, detail="Matching owned scan assessment not found.")
+        if not assessment.provider_results or any(row.report_id for row in assessment.provider_results):
+            raise HTTPException(status_code=409, detail="Assessment has no attachable evidence.")
+
     # Indicator type
     final_type = IndicatorType[detected_type]
 
@@ -123,12 +134,16 @@ async def create_report(
         flag_count=0
     )
     db.add(report)
+    if assessment:
+        db.flush()
+        for row in assessment.provider_results:
+            row.report_id = report.id
     db.commit()
     db.refresh(report)
 
     # Run threat intelligence scan if requested
     analysis_res = None
-    if report_in.run_live_analysis and report_in.consent_external_sharing:
+    if not assessment and report_in.run_live_analysis and report_in.consent_external_sharing:
         try:
             analysis_res = await aggregator.analyze_indicator(
                 db=db,
@@ -281,6 +296,7 @@ def get_report_details(
             "threat_details": details_obj,
             "is_mock_provider": a.is_mock_provider,
             "provider_status": a.provider_status.value,
+            "scan_assessment_id": a.scan_assessment_id,
             "created_at": a.created_at
         })
 

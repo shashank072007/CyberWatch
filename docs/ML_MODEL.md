@@ -22,3 +22,5 @@ The dataset lacks raw domain identifiers, preventing domain-aware or time-aware 
 ## Online feature mapping
 
 The online feature vector is the same five named UCI integer columns. Explanations report active lexical inputs, not page behavior. No redirects, HTML, JavaScript, DNS age or certificate properties are included in the ML vector.
+
+See the [scoring methodology](RISK_SCORING.md) and [deployment validation](VALIDATION.md) for the decision rules, sample, metrics and limitations.

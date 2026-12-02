@@ -142,7 +142,7 @@ class ThreatIntelAggregator:
         for r in results:
             analysis_record = URLAnalysisResult(
                 indicator=normalized_url,
-                report_id=report_id or existing_report_id,
+                report_id=report_id,
                 user_id=user_id,
                 scan_assessment_id=assessment.id,
                 provider=r.provider_name,
@@ -155,7 +155,7 @@ class ThreatIntelAggregator:
                 threat_details=json.dumps(r.threat_details or {}),
                 is_mock_provider=r.is_mock_provider,
                 provider_status=r.status,
-                created_at=datetime.now(timezone.utc)
+                created_at=r.checked_at
             )
             db.add(analysis_record)
 

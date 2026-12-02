@@ -14,7 +14,7 @@ Open **Analyze** and enter a URL, domain, or public IP. Consent is required befo
 
 The results show each provider's status and evidence. VirusTotal returns engine counts/reputation, URLhaus returns URL/host malware-distribution context, and AbuseIPDB checks a resolved public IP. AbuseIPDB is specifically IP reputation and is not proof that a domain's web content is malicious. `KEY_MISSING`, `RATE_LIMITED`, `AUTH_FAILED`, `OFFLINE` and `ERROR` are not clean results.
 
-The score is an evidence-weighted heuristic from 0 to 100. Bands are Low (0–20), Moderate (21–40), Elevated (41–60), High (61–80), and Critical (81–100). Provider coverage and contributing/negative findings are shown. No conclusive observations produce `UNKNOWN` and no score. This is not a probability, safety guarantee, or security certification.
+New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands.
 
 The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 
@@ -45,6 +45,8 @@ Administrators can review reports/flags and provider evidence, moderate or remov
 - A provider's lack of detections is not proof of safety.
 - AbuseIPDB describes IP-level reports; it does not inspect the entire domain.
 - Domain observations are opt-in and are made only after public-address resolution checks.
-- The score is an explainable weighted heuristic, not a calibrated probability.
+- The score is an versioned evidence heuristic, not a calibrated probability.
 The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 - Automated tests use mocks. Live provider access, dataset-based model metrics and public deployment have not been verified.
+
+See the [scoring methodology](docs/RISK_SCORING.md) and [deployment validation](docs/VALIDATION.md) for the decision rules, sample, metrics and limitations.

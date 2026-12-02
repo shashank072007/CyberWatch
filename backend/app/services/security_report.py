@@ -77,33 +77,41 @@ def render_pdf(report: dict[str, Any]) -> bytes:
         f"Score: {risk.get('score') if risk.get('score') is not None else 'UNKNOWN'} / 100",
         f"Classification: {risk.get('classification', 'UNKNOWN')}",
         f"Confidence: {risk.get('evidence_confidence', 'INSUFFICIENT')}",
-        f"Coverage: {risk.get('coverage', {})}",
+        f"Coverage: {risk['coverage'].get('available', 0)} of {risk['coverage'].get('expected', 3)} providers",
         f"Scoring algorithm: {risk.get('algorithm_version', 'Unavailable')}", "",
         "THREAT INTELLIGENCE",
     ]
     for item in report.get("threat_intelligence", []):
         evidence = json.dumps(item.get("evidence", {}), ensure_ascii=True, sort_keys=True)
-        lines.extend([
-            f"{item.get('provider')}: {item.get('status')} / {item.get('classification')}",
-            f"Malicious {item.get('malicious_count')}; suspicious {item.get('suspicious_count')}; score {item.get('score')}",
-            f"Evidence: {evidence[:500]}",
-        ])
-    lines.extend(["", "PHISHING MODEL", json.dumps(report.get("ml_analysis", {}), ensure_ascii=True)[:900],
-                  "", "DOMAIN REPUTATION / DNS / TLS"])
-    domain = report.get("domain_intelligence", {})
-    lines.append(json.dumps(domain, ensure_ascii=True, sort_keys=True)[:1600])
-    lines.extend(["", "BRAND IMPERSONATION", json.dumps(report.get("brand_impersonation", {}), ensure_ascii=True)[:1000],
-                  "", "EVIDENCE AND PRECAUTIONS"])
-    for item in risk.get("contributing_evidence", []) + risk.get("negative_findings", []):
-        lines.extend(textwrap.wrap(json.dumps(item, ensure_ascii=True), width=95) or [""])
-    for item in report.get("precautions", []):
-        lines.extend(textwrap.wrap("- " + item, width=95))
-    lines.extend(["", "LIMITATIONS"])
-    for item in report.get("limitations", []):
-        lines.extend(textwrap.wrap("- " + item, width=95))
-    lines.extend(["", report.get("report_method", "Evidence-based report.")])
+        lines.append(f"{item['provider']} | {item['status']} | {item['classification']}")
+        if item["is_mock_provider"]:
+            lines.append("Simulated provider evidence.")
+        if item["status"] == "SUCCESS" and item["classification"] != "INCONCLUSIVE":
+            lines.append(f"Engine or listing counts: {item['malicious_count']} malicious, {item['suspicious_count']} suspicious.")
+        else:
+            lines.append("No conclusive provider assessment.")
+        lines.append(f"Observed: {item['observed_at']}. Details: {evidence[:700]}")
 
-    lines.extend(["", "URL FEATURES", json.dumps(report.get("url_features", {}), sort_keys=True)])
+    lines.extend(["", "WHY THIS CLASSIFICATION"])
+    for item in risk.get("contributing_evidence", []):
+        lines.append(f"{item['source']} | {item['explanation']}")
+    if not risk.get("contributing_evidence"):
+        lines.append("No contributing evidence recorded.")
+    ml = report.get("ml_analysis", {})
+    lines.extend(["", "PHISHING MODEL"])
+    if ml.get("status") == "PREDICTED":
+        lines.append(f"{ml['classification']} | Estimated phishing probability {ml['confidence']:.1%}")
+        lines.append(f"Model: {ml.get('model_version')}. {ml.get('explanation', '')}")
+    else:
+        lines.append(ml.get("message") or "No model prediction available.")
+    lines.extend(["", "URL FEATURES"])
+    for key, value in report.get("url_features", {}).items():
+        if not key.startswith("uci_"):
+            lines.append(f"{key.replace('_', ' ').capitalize()}: {value}")
+    lines.extend(["", "DOMAIN AND BRAND CHECKS"])
+    lines.append(json.dumps(report["domain_intelligence"], ensure_ascii=True, sort_keys=True)[:1600])
+    lines.append(json.dumps(report["brand_impersonation"], ensure_ascii=True)[:1000])
+    lines.extend(["", "PRECAUTIONS", *report["precautions"], "", "LIMITATIONS", *report["limitations"]])
     lines = [part for line in lines for part in (textwrap.wrap(
         re.sub(r"https?://[^\s\"}]+", lambda match: match[0].replace("http", "hxxp", 1).replace(".", "[.]"), line),
         width=90) or [""])]
@@ -114,13 +122,16 @@ def render_pdf(report: dict[str, Any]) -> bytes:
     kids = " ".join(f"{identifier} 0 R" for identifier in page_ids)
     objects.append(f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode())
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    color = {"LOW": "0 .32 .12", "MODERATE": ".44 .28 0", "HIGH": ".65 .06 .1"}.get(
+        risk.get("classification"), ".3 .3 .3")
+    if risk.get("algorithm_version") == "cyberwatch-evidence-v1":
+        color = ".3 .3 .3"
     for index, page_lines in enumerate(pages):
         page_id = page_ids[index]
         content_id = page_id + 1
         stream = ["BT", "/F1 9 Tf", "48 790 Td", "12 TL"]
         for line in page_lines:
-            color = {"LOW": "0 .32 .12", "MODERATE": ".44 .28 0", "ELEVATED": ".44 .28 0",
-                     "HIGH": ".65 .06 .1", "CRITICAL": ".65 .06 .1"}.get(risk.get("classification"), ".3 .3 .3")
+            stream.append("/F1 12 Tf" if line.isupper() or line.startswith("Classification:") else "/F1 9 Tf")
             stream.append((color if line.startswith("Classification:") else "0 0 0") + " rg")
             stream.append(f"({_pdf_escape(str(line)[:500])}) Tj T*")
         stream.append("ET")

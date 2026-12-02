@@ -20,7 +20,7 @@ The browser interface uses React 19, Vite, Tailwind CSS, React Router and Axios.
 - **VirusTotal:** URL reputation adapter with detection statistics and explicit missing-key, authentication, rate-limit and availability states.
 - **URLhaus:** URL lookup and host context with malware metadata and explicit failure states.
 - **AbuseIPDB:** public IP confidence/reports/country/ISP/last-report details. Domain resolution must be public-only; results are labeled IP reputation and not domain proof.
-- **Assessment:** lexical URL attributes, versioned `cyberwatch-evidence-v1` weighted score, source coverage, negative findings and UNKNOWN when evidence is insufficient.
+- **Assessment:** lexical URL attributes, versioned `cyberwatch-evidence-v2` risk rules, source coverage, negative findings and UNKNOWN when evidence is insufficient.
 - **Domain intelligence:** consented RDAP, DNS types including SPF/DMARC, and certificate/TLS details. Domain lookups are stored on the owned assessment. The request does not fetch submitted page content.
 - **Brand matching:** normalized Unicode/IDNA and confusable-aware similarity against administrator-verified brands. Similarity is a suspected review lead. No brand list is invented or preloaded.
 - **Security reports:** deterministic PDF from stored structured evidence with missing checks/limitations disclosed.
@@ -35,7 +35,7 @@ The deployed URL classifier uses five lexical features. On a historical holdout 
 
 ## Risk methodology
 
-`cyberwatch-evidence-v1` combines source-specific weights and records a score from 0 to 100. The bands are Low (0–20), Moderate (21–40), Elevated (41–60), High (61–80) and Critical (81–100). Same-source repeated evidence is collapsed. Missing sources are excluded and coverage is shown; without conclusive inputs the score is `null` / `UNKNOWN`. The score is a heuristic, not a probability or assurance. Freshness decay and domain age/DNS/TLS anomaly weights are not implemented yet.
+New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands.
 
 ## Testing and validation
 
@@ -69,3 +69,5 @@ The deployed URL classifier uses five lexical features. On a historical holdout 
 ## Differentiation
 
 CyberWatch keeps provider data, IP reputation, heuristic score, potential brand matches and community moderation separate. This separation lets users see where each conclusion came from instead of presenting a single unsupported “AI says malicious” label.
+
+See the [scoring methodology](docs/RISK_SCORING.md) and [deployment validation](docs/VALIDATION.md) for the decision rules, sample, metrics and limitations.

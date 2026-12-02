@@ -28,3 +28,5 @@ Production runs on Vercel with Neon PostgreSQL. The application is available at 
 ## Security test evidence
 
 Backend SSRF tests cover local/private targets, alternative numeric IPv4 forms, IPv4-mapped loopback, credentials, malformed ports and invalid authorities. Authorization tests cover private scans/reports and admin routes. Provider tests mock auth, rate-limit, malformed payload and offline states. Domain and PDF tests use mocked resolver/transport/probe results. See current automated test report; mocks are test evidence only and do not verify live integrations.
+
+See the [scoring methodology](RISK_SCORING.md) and [deployment validation](VALIDATION.md) for the decision rules, sample, metrics and limitations.

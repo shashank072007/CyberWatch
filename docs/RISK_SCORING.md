@@ -1,29 +1,35 @@
 # Risk scoring methodology
 
-Algorithm version: `cyberwatch-evidence-v1`.
+New scans use `cyberwatch-evidence-v2`. Stored v1 assessments keep their original score, bands, evidence and version. No schema migration or backfill is required.
 
-## Evidence inputs and weights
+## Decision table
 
-| Source | Weight | Value source |
-| --- | ---: | --- |
-| VirusTotal | 0.30 | Provider detection-derived score (0–100). |
-| URLhaus | 0.25 | 95 for a direct listed malicious URL; 0 for a conclusive no-match. Host-context suspicious results are represented by their provider score. |
-| AbuseIPDB | 0.20 | Abuse confidence score for a public IP only. |
-| Installed calibrated ML | 0.10 | Model phishing probability converted to a 0–100 signal. Currently unavailable. |
-| Verified-brand similarity | 0.15 | Similarity above the review threshold attenuated to a maximum 65 signal; it is not a confirmed malicious verdict. |
+Rules apply to successful, conclusive responses. For each source take the strongest applicable observation. The largest source value becomes the score. Sources have no additive weights. Several engines can share intelligence, and a URL and its IP can have very different reputations. A second observation can support a conclusion without increasing the number.
 
-For each available source, CyberWatch retains only its strongest observation. The score is the weighted mean of conclusive available source signals, rounded to one decimal. Weights are renormalized over the evidence actually available, so coverage is reported separately and missing sources do not become negative evidence. `KEY_MISSING`, errors, timeouts, and pending scans are excluded.
+| Evidence | Points |
+| --- | --- |
+| Direct URLhaus match marked online | 95 |
+| Direct URLhaus match offline or activity unspecified | 55 |
+| URLhaus host match only | 40 |
+| VirusTotal malicious votes, 1 / 2 / 3–4 / 5+ | 38 / 55 / 75 / 90 |
+| VirusTotal suspicious votes without malicious votes | 28 |
+| VirusTotal analysis older than 30 days, missing date, or future date | Cap positive signal at 55. Ignore as support for green. |
+| AbuseIPDB suspicious or potentially malicious IP | Half the IP abuse score, bounded to 25–45 |
+| Match against an active verified brand | 40 |
+| Installed ML model estimates phishing probability of at least 0.5 | 45 × probability, rounded to one decimal |
+| Other conclusive observations | 0 signal points |
+| Failure, unavailable model, missing key, lookup miss or inconclusive result | No usable signal |
 
-If there are no conclusive provider, brand or trained-model signals, the score is `null`, classification is `UNKNOWN`, and confidence is `INSUFFICIENT`. This avoids turning outages into a clean score.
+With no positive signal, green requires a VirusTotal observation no older than 30 days with at least five affirmative harmless votes and a conclusive URLhaus check. Otherwise the system abstains. Undetected engine votes do not satisfy this condition. URLhaus concentrates on malware and a no-match provides limited information about phishing.
 
-## Bands
+## Interpretation
 
-- 0–20 Low
-- 21–40 Moderate
-- 41–60 Elevated
-- 61–80 High
-- 81–100 Critical
+Green LOW covers 0–20. Amber MODERATE covers scores above 20 through 60. Red HIGH covers scores above 60 through 100. Grey UNKNOWN has a null score. Scores are ordinal decision rules. A score of 90 does not imply a 90% chance of harm.
 
-## Confidence and limitations
+Coverage counts conclusive reputation providers out of three. Confidence labels describe the breadth of available evidence. SIGNAL_ONLY denotes local signals, LIMITED one provider, PARTIAL two, and MULTI_SOURCE three. An abstention is INSUFFICIENT even when providers returned records. A MULTI_SOURCE label does not imply three positive or independent findings. Read the individual explanations and timestamps. The separate provider consensus fields on the scan API are retained for older clients.
 
-Evidence confidence describes coverage (`SIGNAL_ONLY`, `LIMITED`, `PARTIAL`, `MULTI_SOURCE`) and is not a statistical confidence interval. Scores are screening heuristics, not calibrated probabilities. Providers may share upstream intelligence and can be correlated; current source weights are a documented starting point, not a statistically estimated combination. Historical evidence timestamps are preserved per provider. The current engine does not decay old observations by freshness, and domain age/DNS/TLS anomalies are not score inputs yet. New domains are not automatically scored malicious.
+## Why v1 changed
+
+The previous version averaged VirusTotal (30%), URLhaus (25%), IP reputation (20%), ML (10%) and brand similarity (15%) across available sources. VirusTotal divided weighted detections by the count of all engines, including those with no verdict. A direct hit could therefore average down to LOW. Conversely, the ML model could receive the entire weight when other sources were missing. The v2 rules prevent those two failure modes.
+
+The threshold choices are engineering decisions. Validation results and sample limitations are in [the evaluation report](VALIDATION.md).
