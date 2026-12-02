@@ -1,5 +1,7 @@
 # CyberWatch production validation
 
+This page records the historical v1/v2 benchmark. The collection script for that benchmark expects the v2 deployment. Current scoring rules are in [the methodology](RISK_SCORING.md).
+
 ## Protocol
 
 The sample comes from PhishTank's verified-online CSV snapshot downloaded on 2 December 2026. Entries had been verified within 72 hours at selection. The sampler takes one HTTP(S) indicator per hostname and excludes query strings and credential-bearing URLs. Controls are official homepages for established public institutions and open-source projects. A reserved `.invalid` hostname is an inconclusive control and excluded from binary detection metrics.

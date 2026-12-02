@@ -1,5 +1,6 @@
 import base64
 import logging
+from ipaddress import ip_address
 from typing import Any, Optional
 
 import httpx
@@ -31,48 +32,28 @@ class VirusTotalProvider(BaseThreatProvider):
             async with httpx.AsyncClient(timeout=timeout, limits=limits, follow_redirects=False, transport=self.transport) as client:
                 status_code, data = await self.request_json(client, "GET", f"{self.base_url}/urls/{url_id}", headers=headers)
                 if status_code == 200:
-                    attributes = data.get("data", {}).get("attributes", {})
-                    stats = attributes.get("last_analysis_stats", {})
-                    if not isinstance(stats, dict):
-                        raise ValueError("VirusTotal returned an invalid statistics object.")
-                    malicious = self._count(stats, "malicious")
-                    suspicious = self._count(stats, "suspicious")
-                    harmless = self._count(stats, "harmless")
-                    undetected = self._count(stats, "undetected")
-                    total = malicious + suspicious + harmless + undetected
-                    score = round(((malicious + suspicious * 0.5) / max(total, 1)) * 100, 1)
-
-                    if malicious >= 3:
-                        classification = ThreatClassification.POTENTIALLY_MALICIOUS
-                    elif malicious > 0 or suspicious > 0:
-                        classification = ThreatClassification.SUSPICIOUS
-                    elif harmless > 0 or undetected > 0:
-                        classification = ThreatClassification.NO_THREAT_DETECTED
-                    else:
-                        classification = ThreatClassification.INCONCLUSIVE
-
-                    return ProviderResultSchema(
-                        provider_name="VirusTotal v3", status=ProviderStatus.SUCCESS,
-                        overall_classification=classification, malicious_count=malicious,
-                        suspicious_count=suspicious, harmless_count=harmless, undetected_count=undetected,
-                        threat_score=score,
-                        threat_details={
-                            "reputation": attributes.get("reputation", 0),
-                            "categories": attributes.get("categories", {}),
-                            "tags": attributes.get("tags", []),
-                            "last_analysis_date": attributes.get("last_analysis_date"),
-                        },
-                        response_status=status_code,
-                        message=(f"VirusTotal reported {malicious} malicious and {suspicious} suspicious engines."
-                                 if malicious or suspicious else
-                                 "VirusTotal reported no malicious or suspicious engines; this does not prove the URL is safe."),
-                    )
+                    return self._parse_report(data, scope="URL")
 
                 if status_code == 404:
+                    # Context uses the exact hostname, preserving shared-host boundaries.
+                    try:
+                        ip_address(hostname)
+                    except ValueError:
+                        domain_status, domain_data = await self.request_json(
+                            client, "GET", f"{self.base_url}/domains/{hostname}", headers=headers
+                        )
+                        if domain_status == 200:
+                            return self._parse_report(domain_data, scope="HOSTNAME")
+                        if domain_status != 404:
+                            error = self._http_failure(domain_status)
+                            return error.model_copy(update={
+                                "message": f"No exact URL report. Hostname lookup: {error.message}",
+                                "threat_details": {"scope": "HOSTNAME", "exact_url_status": 404},
+                            })
                     return ProviderResultSchema(
                         provider_name="VirusTotal v3", status=ProviderStatus.SUCCESS,
                         overall_classification=ThreatClassification.INCONCLUSIVE,
-                        response_status=404, message="No existing VirusTotal analysis was found.",
+                        response_status=404, message="VirusTotal has no report for the URL or a hostname fallback.",
                     )
 
                 return self._http_failure(status_code)
@@ -83,6 +64,48 @@ class VirusTotalProvider(BaseThreatProvider):
         except Exception as exc:
             logger.warning("VirusTotal request or response parsing failed: %s", type(exc).__name__)
             return self._failure(ProviderStatus.ERROR, "VirusTotal returned an invalid response or could not be reached.")
+
+    def _parse_report(self, data: Any, *, scope: str) -> ProviderResultSchema:
+        attributes = data["data"]["attributes"]
+        stats = attributes.get("last_analysis_stats", {})
+        if not isinstance(stats, dict):
+            raise ValueError("VirusTotal returned an invalid statistics object.")
+        malicious = self._count(stats, "malicious")
+        suspicious = self._count(stats, "suspicious")
+        harmless = self._count(stats, "harmless")
+        undetected = self._count(stats, "undetected")
+        total = malicious + suspicious + harmless + undetected
+
+        if scope == "URL" and malicious >= 3:
+            classification = ThreatClassification.POTENTIALLY_MALICIOUS
+        elif malicious or suspicious:
+            classification = ThreatClassification.SUSPICIOUS
+        elif scope == "URL" and (harmless or undetected):
+            classification = ThreatClassification.NO_THREAT_DETECTED
+        else:
+            classification = ThreatClassification.INCONCLUSIVE
+
+        message = f"{malicious} malicious and {suspicious} suspicious engine votes."
+        if scope == "HOSTNAME":
+            message = f"No exact URL report. Hostname-only findings: {message}"
+        elif not total:
+            message = "The URL report contains no verdicts from engines."
+        elif not (malicious or suspicious):
+            message = "VirusTotal returned zero malicious and zero suspicious engine votes. This does not prove safety."
+        return ProviderResultSchema(
+            provider_name="VirusTotal v3", status=ProviderStatus.SUCCESS,
+            overall_classification=classification, malicious_count=malicious,
+            suspicious_count=suspicious, harmless_count=harmless, undetected_count=undetected,
+            threat_score=round((malicious + suspicious * 0.5) / max(total, 1) * 100, 1),
+            threat_details={
+                "scope": scope,
+                "reputation": attributes.get("reputation", 0),
+                "categories": attributes.get("categories", {}),
+                "tags": attributes.get("tags", []),
+                "last_analysis_date": attributes.get("last_analysis_date"),
+            },
+            response_status=200, message=message,
+        )
 
     @staticmethod
     def _count(stats: dict[str, Any], field: str) -> int:

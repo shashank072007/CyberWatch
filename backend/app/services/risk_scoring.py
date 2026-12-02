@@ -5,7 +5,7 @@ from math import isfinite
 from app.models.analysis import ProviderStatus, ThreatClassification
 from app.schemas.analysis import ProviderResultSchema
 
-ALGORITHM_VERSION = "cyberwatch-evidence-v2"
+ALGORITHM_VERSION = "cyberwatch-evidence-v3"
 
 
 def classify_risk(score: float) -> str:
@@ -24,8 +24,13 @@ def provider_signal(provider):
     if provider.provider_name.startswith("VirusTotal"):
         count = provider.malicious_count
         value = 90 if count >= 5 else 75 if count >= 3 else 55 if count == 2 else 38 if count else 28 if provider.suspicious_count else 0
+        hostname_only = details.get("scope") == "HOSTNAME"
         recent = vt_recent(provider)
-        explanation = f"{count} malicious and {provider.suspicious_count} suspicious engine votes for this URL."
+        scope = "the hostname only" if hostname_only else "this exact URL"
+        explanation = f"{count} malicious and {provider.suspicious_count} suspicious engine votes for {scope}."
+        if hostname_only:
+            value = min(50 if recent else 35, value)
+            explanation += " The provider had no report for the exact URL."
         if not recent:
             explanation += " Analysis is older than 30 days or its date is unverified."
         return "VirusTotal", value if recent else min(55, value), explanation
@@ -49,7 +54,7 @@ def assess_risk(providers: list[ProviderResultSchema], brand_findings=None, ml_p
     low_support = False
     for provider in providers:
         if provider.status != ProviderStatus.SUCCESS or provider.overall_classification == ThreatClassification.INCONCLUSIVE:
-            limitations.append(f"{provider.provider_name}: {provider.status.value}, no conclusive finding.")
+            limitations.append(f"{provider.provider_name}: {provider.message or provider.status.value}")
             continue
         signal = provider_signal(provider)
         if signal is None:
@@ -57,7 +62,8 @@ def assess_risk(providers: list[ProviderResultSchema], brand_findings=None, ml_p
         name, value, reason = signal
         if name not in signals or value > signals[name][0]:
             signals[name] = (value, reason)
-        if name == "VirusTotal" and vt_recent(provider) and provider.harmless_count >= 5:
+        if (name == "VirusTotal" and (provider.threat_details or {}).get("scope") != "HOSTNAME"
+                and vt_recent(provider) and provider.harmless_count >= 5):
             low_support = True
 
     available = len(signals)

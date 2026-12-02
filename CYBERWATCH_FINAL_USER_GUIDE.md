@@ -14,7 +14,7 @@ Open **Analyze** and enter a URL, domain, or public IP. Consent is required befo
 
 The results show each provider's status and evidence. VirusTotal returns engine counts/reputation, URLhaus returns URL/host malware-distribution context, and AbuseIPDB checks a resolved public IP. AbuseIPDB is specifically IP reputation and is not proof that a domain's web content is malicious. `KEY_MISSING`, `RATE_LIMITED`, `AUTH_FAILED`, `OFFLINE` and `ERROR` are not clean results.
 
-New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands.
+New scans use `cyberwatch-evidence-v3`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands. The VirusTotal card distinguishes exact-URL results from hostname-only findings. If the verdict is inconclusive, read the provider messages for missing reports, quota limits, or unavailable sources.
 
 The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
 

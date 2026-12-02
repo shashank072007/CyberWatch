@@ -106,7 +106,7 @@ async def test_aggregator_persists_brand_match_and_versioned_assessment(anyio_ba
     aggregator.abuseipdb_provider = StubProvider(result("AbuseIPDB", ProviderStatus.KEY_MISSING, ThreatClassification.INCONCLUSIVE))
     response = await aggregator.analyze_indicator(db_session, "https://verifiedbаnk-login.example/")
     assert response.brand_findings[0]["brand_name"] == "Verified Bank"
-    assert response.risk_assessment["algorithm_version"] == "cyberwatch-evidence-v2"
+    assert response.risk_assessment["algorithm_version"] == "cyberwatch-evidence-v3"
     from app.models.scan_assessment import ScanAssessment
     assessment = db_session.query(ScanAssessment).filter_by(id=response.scan_assessment_id).one()
     assert "Verified Bank" in assessment.brand_findings

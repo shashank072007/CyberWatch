@@ -98,7 +98,7 @@ The initial historical migration uses `Base.metadata.create_all`, which is not a
 
 ## Risk scoring
 
-New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands.
+New scans use `cyberwatch-evidence-v3`. Green means low risk with supporting evidence, amber means suspicious, red means high risk and grey means inconclusive. The strongest supported signal determines the score. The result shows provider coverage and explains each finding. Historical scores retain their original algorithm and bands. A VirusTotal exact-URL lookup miss can fall back to the hostname. The scanner labels hostname-only results and highlights nonzero malicious and suspicious engine counts.
 
 ## ML training
 

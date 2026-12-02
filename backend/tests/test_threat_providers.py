@@ -65,13 +65,48 @@ async def test_virustotal_only_looks_up_unknown_url(anyio_backend):
     calls = []
 
     def handler(request):
-        calls.append(request.method)
-        return httpx.Response(404) if request.method == "GET" else httpx.Response(200, json={"data": {"id": "analysis-id"}})
+        calls.append((request.method, request.url.path))
+        return httpx.Response(404)
 
     result = await VirusTotalProvider(api_key="test-key", transport=httpx.MockTransport(handler)).analyze("https://new.example/", "new.example")
-    assert calls == ["GET"]
+    assert len(calls) == 2
+    assert calls[0][0] == "GET" and calls[0][1].startswith("/api/v3/urls/")
+    assert calls[1] == ("GET", "/api/v3/domains/new.example")
     assert result.status == ProviderStatus.SUCCESS
     assert result.overall_classification == ThreatClassification.INCONCLUSIVE
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("malicious,expected", [(0, ThreatClassification.INCONCLUSIVE), (7, ThreatClassification.SUSPICIOUS)])
+async def test_virustotal_domain_fallback_keeps_scope(anyio_backend, malicious, expected):
+    def handler(request):
+        assert request.method == "GET"
+        if request.url.path.startswith("/api/v3/urls/"):
+            return httpx.Response(404)
+        assert request.url.path == "/api/v3/domains/new.example"
+        return httpx.Response(200, json={"data": {"attributes": {"last_analysis_stats": {
+            "malicious": malicious, "harmless": 50,
+        }}}})
+
+    result = await VirusTotalProvider(api_key="test-key", transport=httpx.MockTransport(handler)).analyze(
+        "https://new.example/login", "new.example"
+    )
+    assert result.overall_classification == expected
+    assert result.threat_details["scope"] == "HOSTNAME"
+    assert result.malicious_count == malicious
+
+
+@pytest.mark.anyio
+async def test_virustotal_preserves_fallback_rate_limit(anyio_backend):
+    def handler(request):
+        return httpx.Response(404 if "/urls/" in request.url.path else 429)
+
+    result = await VirusTotalProvider(api_key="test-key", transport=httpx.MockTransport(handler)).analyze(
+        "https://new.example/", "new.example"
+    )
+    assert result.status == ProviderStatus.RATE_LIMITED
+    assert result.overall_classification == ThreatClassification.INCONCLUSIVE
+    assert "No exact URL report" in result.message
 
 
 @pytest.mark.anyio

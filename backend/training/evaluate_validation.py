@@ -7,10 +7,17 @@ from types import ModuleType
 from collect_validation import ROOT
 from app.models.analysis import ProviderStatus, ThreatClassification
 from app.schemas.analysis import ProviderResultSchema
-from app.services.risk_scoring import assess_risk
 
 REPOSITORY = ROOT.parent
-BASELINE = "f77ea88:backend/app/services/risk_scoring.py"
+SCORING_PATH = "backend/app/services/risk_scoring.py"
+
+
+def load_scorer(commit):
+    ref = f"{commit}:{SCORING_PATH}"
+    source = subprocess.check_output(["git", "show", ref], cwd=REPOSITORY, text=True)
+    module = ModuleType(f"risk_scoring_{commit}")
+    exec(compile(source, ref, "exec"), module.__dict__)
+    return module.assess_risk
 
 
 def evaluate(expected, predicted):
@@ -29,16 +36,15 @@ def evaluate(expected, predicted):
 
 def main():
     directory = ROOT / "data"
-    source = subprocess.check_output(["git", "show", BASELINE], cwd=REPOSITORY, text=True)
-    baseline = ModuleType("risk_scoring_v1")
-    exec(compile(source, BASELINE, "exec"), baseline.__dict__)
+    baseline = load_scorer("f77ea88")
+    v2 = load_scorer("e253791")
     rows = [json.loads(line) for line in (directory / "validation-live.jsonl").read_text(encoding="utf8").splitlines()]
     counts = Counter()
     for row in rows:
         providers = [ProviderResultSchema.model_validate(p) for p in row["providers"]]
         args = (providers, row["brands"], row["ml"])
-        row["v1"] = baseline.assess_risk(*args)
-        row["v2"] = assess_risk(*args)
+        row["v1"] = baseline(*args)
+        row["v2"] = v2(*args)
         assert row["risk"] == row["v2"], "Live and replayed v2 outputs must agree"
         for provider in providers:
             outcome = provider.status.value

@@ -49,6 +49,15 @@ def test_unavailable_model_abstains():
     assert assess_risk([], ml_prediction={"status": "UNAVAILABLE"})["score"] is None
 
 
+def test_hostname_votes_warn_without_deciding_exact_url_safety():
+    context = {"scope": "HOSTNAME", "last_analysis_date": NOW.timestamp()}
+    flagged = result("VirusTotal", "SUSPICIOUS", malicious_count=12, threat_details=context)
+    clean = result("VirusTotal", harmless_count=60, threat_details=context)
+    assert assess_risk([flagged, result("URLhaus")])["classification"] == "MODERATE"
+    assert assess_risk([flagged])["score"] == 50
+    assert assess_risk([clean, result("URLhaus")])["classification"] == "UNKNOWN"
+
+
 def test_live_pattern_model_miss_cannot_dilute_direct_detections():
     providers = [
         result("VirusTotal", "POTENTIALLY_MALICIOUS", malicious_count=6,

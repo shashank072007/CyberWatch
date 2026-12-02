@@ -93,19 +93,25 @@ class ThreatIntelAggregator:
                 results.append(provider_result)
 
         # Step 4: Aggregate findings
-        total_malicious = sum(r.malicious_count for r in results)
-        total_suspicious = sum(r.suspicious_count for r in results)
-        max_provider_score = max((r.threat_score for r in results), default=0.0)
+        direct_results = [r for r in results if (r.threat_details or {}).get("scope") != "HOSTNAME"]
+        hostname_flagged = any((r.threat_details or {}).get("scope") == "HOSTNAME" and
+                               (r.malicious_count or r.suspicious_count) for r in results)
+        total_malicious = sum(r.malicious_count for r in direct_results)
+        total_suspicious = sum(r.suspicious_count for r in direct_results)
+        max_provider_score = max((r.threat_score for r in direct_results), default=0.0)
 
         # Threat classification logic
         if total_malicious >= 2 or max_provider_score >= 60.0:
             overall_classification = ThreatClassification.POTENTIALLY_MALICIOUS
             overall_score = max(max_provider_score, 85.0)
             summary = f"High Threat Risk: Flagged as malicious by threat intelligence providers ({total_malicious} detections)."
-        elif total_malicious == 1 or total_suspicious >= 1 or max_provider_score >= 25.0:
+        elif total_malicious == 1 or total_suspicious or max_provider_score >= 25.0 or hostname_flagged:
             overall_classification = ThreatClassification.SUSPICIOUS
             overall_score = max(max_provider_score, 45.0)
-            summary = f"Suspicious Activity: Anomalies or suspicious traits identified ({total_malicious} malicious, {total_suspicious} suspicious signals)."
+            if hostname_flagged:
+                summary = "VirusTotal flagged the hostname. An exact URL report was unavailable."
+            else:
+                summary = f"Providers reported suspicious findings ({total_malicious} malicious, {total_suspicious} suspicious signals)."
         elif any(r.status == ProviderStatus.SUCCESS and r.overall_classification != ThreatClassification.INCONCLUSIVE for r in results):
             overall_classification = ThreatClassification.NO_THREAT_DETECTED
             overall_score = 0.0
