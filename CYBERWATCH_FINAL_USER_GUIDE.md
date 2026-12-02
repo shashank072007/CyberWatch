@@ -45,8 +45,8 @@ Administrators can review reports/flags and provider evidence, moderate or remov
 - A provider's lack of detections is not proof of safety.
 - AbuseIPDB describes IP-level reports; it does not inspect the entire domain.
 - Domain observations are opt-in and are made only after public-address resolution checks.
-- The score is an versioned evidence heuristic, not a calibrated probability.
-The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
-- Automated tests use mocks. Live provider access, dataset-based model metrics and public deployment have not been verified.
+- The score follows versioned evidence rules. The model probability is shown separately.
+- The deployed model uses five URL features. The validation report includes its measured performance on the current sample.
+- Signed-in users can download attached assessment PDFs when authorized. Administrators can review pending validation warnings in Moderation.
 
 See the [scoring methodology](docs/RISK_SCORING.md) and [deployment validation](docs/VALIDATION.md) for the decision rules, sample, metrics and limitations.

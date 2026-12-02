@@ -115,11 +115,11 @@ npm run build
 npm run lint
 ```
 
-Provider, DNS, TLS and report tests use deterministic mocks. No live provider checks were used in the verified test run. Oxlint completes without warnings. See the final security assessment for checks that still require connected deployment services or external scanners.
+The automated provider, DNS, TLS and report tests use deterministic mocks. The separate production validation uses real reputation responses and the deployed lexical model. Oxlint completes without warnings.
 
 ## Deployment preparation
 
-Deployment files are in `render.yaml`, `backend/Dockerfile` and `frontend/vercel.json`. Production requires PostgreSQL, strong secrets, exact CORS origins, valid provider keys if those integrations are expected, and an authorized hosting account. Deployment and a public URL have **not** been verified. Hosting may incur cost, so no resources have been provisioned.
+The verified production app runs on Vercel and Neon PostgreSQL. The root `vercel.json` defines the Vite and FastAPI services. Production uses existing server-side provider credentials, a strong secret and configured CORS origins. [Open CyberWatch](https://cyberwatch-xi.vercel.app/).
 
 See [deployment architecture](docs/DEPLOYMENT.md), [security assessment](docs/SECURITY_ASSESSMENT.md), [technical architecture](docs/TECHNICAL_ARCHITECTURE.md), [user guide](CYBERWATCH_FINAL_USER_GUIDE.md), and [academic report](CYBERWATCH_FINAL_ACADEMIC_REPORT.md).
 

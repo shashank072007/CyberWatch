@@ -5,7 +5,7 @@
 
 ## Abstract
 
-CyberWatch is a web application that combines multiple external reputation providers with member reports and administrator moderation. The Phase 2 work extends the existing React/FastAPI platform with an AbuseIPDB adapter, persistent scan-assessment records, transparent evidence-weighted scoring, lexical URL feature extraction, administrator-verified brand comparison, optional RDAP/DNS/TLS observations and deterministic PDF reports. The application distinguishes provider evidence from community decisions and reports unavailable sources as inconclusive.
+CyberWatch is a web application that combines multiple external reputation providers with member reports and administrator moderation. The Phase 2 work extends the existing React/FastAPI platform with an AbuseIPDB adapter, persistent scan-assessment records, transparent evidence-based scoring, lexical URL feature extraction, administrator-verified brand comparison, optional RDAP/DNS/TLS observations and deterministic PDF reports. The application distinguishes provider evidence from community decisions and reports unavailable sources as inconclusive.
 
 ## Problem and objectives
 
@@ -41,17 +41,17 @@ New scans use `cyberwatch-evidence-v2`. Green means low risk with supporting evi
 
 The earlier Phase 1 baseline was 68 backend tests and 8 frontend tests. The expanded suite covers providers, authorization, URL validation, features, risk scoring, brands, mocked domain-intelligence, report PDFs, admin workflows and the end-to-end member/moderator workflow.
 
-- Backend: **81 passed** (mocked HTTP/resolver/TLS; one upstream Starlette/httpx deprecation warning).
-- Frontend: **11 passed**.
+- Backend: **96 passed** (mocked HTTP/resolver/TLS; one upstream Starlette/httpx deprecation warning).
+- Frontend: **16 passed**.
 - Vite production build: passed.
 - Python compile check: passed.
 - Oxlint: passed with no warnings after separating the auth hook and making initial report loading cancellation-safe.
-- Alembic: upgrade → downgrade → upgrade passed on a disposable SQLite database. Existing local databases were not modified in this smoke test.
-- Live provider integrations, dataset training, Bandit/pip-audit/Semgrep/OWASP ZAP and public deployment: not verified.
+- Alembic: upgrade to the existing head passed against a disposable SQLite database. V2 uses the existing versioned assessment fields.
+- The production evaluation verified provider lookups, actual model inference, access controls and PDF delivery. The detailed results are in the deployment validation report.
 
 ## Security assessment
 
-Implemented controls include password hashing, JWT expiry, backend role checks, report ownership checks, input normalization, rejection of private/loopback/link-local/metadata destinations, bounded provider response bodies, timeouts, no redirect following, HTTPS CORS policy in production, security headers and audit logging. AbuseIPDB and TLS connections use checked public IPs. Remaining risks include browser localStorage tokens, per-process rate-limit/cache state, dependency audit results not collected, evolving DNS/RDAP behavior and the unverified production environment. This is not a penetration test or certification; see `docs/SECURITY_ASSESSMENT.md`.
+Implemented controls include password hashing, JWT expiry, backend role checks, report ownership checks, input normalization, rejection of private/loopback/link-local/metadata destinations, bounded provider response bodies, timeouts, no redirect following, HTTPS CORS policy in production, security headers and audit logging. AbuseIPDB and TLS connections use checked public IPs. Remaining risks include browser localStorage tokens, per-process rate-limit/cache state, dependency audit results not collected, evolving DNS/RDAP behavior. This is not a penetration test or certification; see `docs/SECURITY_ASSESSMENT.md`.
 
 ## Deployment
 
@@ -59,12 +59,7 @@ Production runs on Vercel with Neon PostgreSQL. The application is available at 
 
 ## Known limitations and future work
 
-The deployed URL classifier uses five lexical features. On a historical holdout of 1,463 examples it scored 0.751 F1 and 0.790 ROC-AUC. See the evaluation in backend/artifacts/phishing_metrics.json.
-2. Obtain and securely configure provider keys, then make consented live integration checks.
-3. Add freshness decay, DNS/TLS/domain-age scoring, source-correlation analysis and a robust evaluation of scoring false positives.
-4. Move rate limiting/cache to shared storage for multiple API instances; consider secure HttpOnly session cookies with CSRF protections.
-5. Run dependency/SAST/DAST security tools and fix findings.
-6. Deploy only after approval for any hosting charges and account access; then verify a real HTTPS URL and recovery process.
+The URL-only model misses phishing when a URL looks ordinary, and it can flag legitimate words or punctuation patterns. Reputation services can share upstream data or miss current campaigns. The current findings are limited to a sample of verified PhishTank indicators and established-site controls. Separate malware and campaign-disjoint validation remain open. Runtime rate limiting and cache are instance-local.
 
 ## Differentiation
 

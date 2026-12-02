@@ -48,3 +48,24 @@ def test_low_needs_current_affirmative_url_evidence_and_another_check():
 def test_unavailable_model_abstains():
     assert assess_risk([], ml_prediction={"status": "UNAVAILABLE"})["score"] is None
 
+
+def test_live_pattern_model_miss_cannot_dilute_direct_detections():
+    providers = [
+        result("VirusTotal", "POTENTIALLY_MALICIOUS", malicious_count=6,
+               suspicious_count=2, harmless_count=55, undetected_count=30, threat_score=7.5),
+        result("URLhaus"),
+        result("AbuseIPDB"),
+    ]
+    risk = assess_risk(providers, ml_prediction={"status": "PREDICTED", "confidence": 0.0744})
+    assert risk["score"] == 90
+    assert risk["classification"] == "HIGH"
+
+
+def test_model_only_alert_is_labeled_as_suspicion_with_no_provider_flags():
+    providers = [result("VirusTotal", harmless_count=59), result("URLhaus"), result("AbuseIPDB")]
+    risk = assess_risk(providers, ml_prediction={"status": "PREDICTED", "confidence": 0.5761})
+    assert risk["classification"] == "MODERATE"
+    assert [item["source"] for item in risk["contributing_evidence"] if item["observed_score"]] == [
+        "ML phishing model"
+    ]
+
