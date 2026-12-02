@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Shield } from 'lucide-react'
+import dinosaurLogo from '../assets/cyberwatch-dinosaur.png'
 import { useAuth } from '../context/useAuth'
 
 export function Navbar() {
@@ -10,7 +10,10 @@ export function Navbar() {
   if (isAdmin) links.push(['/admin', 'Administration'])
   return <header className="border-b border-neutral-200 bg-white">
     <nav aria-label="Main navigation" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-      <Link to="/" className="mr-auto flex items-center gap-2 text-xl font-semibold tracking-tight"><Shield size={22} />CyberWatch</Link>
+      <Link to="/" className="mr-auto flex items-center gap-1.5 text-xl font-semibold tracking-tight">
+        <img src={dinosaurLogo} alt="" width={36} height={36} className="shrink-0" />
+        CyberWatch
+      </Link>
       <div className="order-last flex w-full flex-wrap gap-x-4 gap-y-2 text-sm md:order-none md:w-auto">
         {links.map(([path,label]) => <NavLink key={path} to={path} className={({isActive}) => isActive ? 'font-semibold underline underline-offset-4' : 'hover:underline'}>{label}</NavLink>)}
       </div>
